@@ -422,9 +422,319 @@
       animation-duration: 1s !important;
     }
   }
+
+  /* =====================================================================
+     GTA 6 "LEAK" PARODY OVERLAY
+     A pre-alpha dev-build aesthetic layered on top of the helicopter scene
+     without altering any of the underlying animation.
+     ===================================================================== */
+
+  body { background: #000; }
+
+  /* Phone-recording wrapper: holds the entire "screen" content. Slow tilt
+     plus tiny high-frequency jitter mimics a person filming a monitor. */
+  .phone-cam {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    transform-origin: 50% 50%;
+    animation: phoneTilt 11s ease-in-out infinite;
+  }
+  .phone-jitter {
+    width: 100%;
+    height: 100%;
+    animation: phoneJitter 0.18s steps(2, end) infinite;
+  }
+  @keyframes phoneTilt {
+    0%   { transform: rotate(-1.7deg) scale(1.06) translate(4px,  2px); }
+    25%  { transform: rotate( 0.9deg) scale(1.06) translate(-3px, -1px); }
+    55%  { transform: rotate(-0.6deg) scale(1.06) translate(2px, -2px); }
+    80%  { transform: rotate( 1.3deg) scale(1.06) translate(-2px, 1px); }
+    100% { transform: rotate(-1.7deg) scale(1.06) translate(4px,  2px); }
+  }
+  @keyframes phoneJitter {
+    0%   { transform: translate(0, 0); }
+    25%  { transform: translate(0.6px, -0.4px); }
+    50%  { transform: translate(-0.5px, 0.5px); }
+    75%  { transform: translate(0.3px, 0.3px); }
+    100% { transform: translate(0, 0); }
+  }
+
+  /* Vice City neon tint: subtle pink/cyan wash over the sky */
+  .vc-tint {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 30;
+    background:
+      radial-gradient(ellipse at 88% 14%, rgba(255, 93, 177, 0.22), rgba(255, 93, 177, 0) 45%),
+      radial-gradient(ellipse at 10% 30%, rgba(0, 229, 255, 0.16), rgba(0, 229, 255, 0) 50%),
+      linear-gradient(to bottom, rgba(255, 93, 177, 0.07), rgba(0, 229, 255, 0.05));
+    mix-blend-mode: screen;
+  }
+
+  /* Diagonal repeating watermark text */
+  .watermark {
+    position: absolute;
+    inset: -30vh -50vw;
+    pointer-events: none;
+    z-index: 50;
+    transform: rotate(-22deg);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 7vh;
+    font-family: "Arial Black", Impact, "Helvetica Neue", sans-serif;
+    font-weight: 900;
+    font-size: 4.4vw;
+    letter-spacing: 0.12em;
+    color: #ffffff;
+    opacity: 0.10;
+    text-transform: uppercase;
+    white-space: nowrap;
+    user-select: none;
+    text-shadow: 0 0 1px #000, 0 1px 0 rgba(0,0,0,0.4);
+  }
+  .wm-row { line-height: 1; }
+  .wm-row.alt { color: #ffd34d; opacity: 0.9; }
+
+  /* Debug HUD top-left, monospace green-on-black dev console */
+  .debug-hud {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    z-index: 70;
+    font-family: "Courier New", "Lucida Console", monospace;
+    font-size: 11px;
+    line-height: 1.55;
+    color: #6dff6d;
+    background: rgba(0, 0, 0, 0.55);
+    padding: 8px 11px;
+    border: 1px solid rgba(109, 255, 109, 0.25);
+    text-shadow: 0 0 4px rgba(109, 255, 109, 0.55);
+    letter-spacing: 0.04em;
+    user-select: none;
+    min-width: 240px;
+    backdrop-filter: blur(1px);
+  }
+  .debug-hud .lbl  { color: #4ad04a; }
+  .debug-hud .val  { color: #b6ff9b; }
+  .debug-hud .warn { color: #ffd34d; }
+  .debug-hud .err  { color: #ff6d6d; }
+  .debug-hud .sep  { opacity: 0.4; padding: 0 4px; }
+
+  /* "Missing texture" magenta/black checkerboard placeholder */
+  .missing-tex {
+    position: absolute;
+    bottom: 22%;
+    left: 7%;
+    width: 84px;
+    height: 84px;
+    z-index: 40;
+    background:
+      conic-gradient(#ff00ff 25%, #000 0 50%, #ff00ff 0 75%, #000 0);
+    background-size: 24px 24px;
+    background-repeat: repeat;
+    border: 1px dashed #ff00ff;
+    box-shadow: 0 0 12px rgba(255, 0, 255, 0.35);
+    opacity: 0.85;
+    transform: rotate(-3deg);
+  }
+  .missing-tex::after {
+    content: "MISSING_TEX_07";
+    position: absolute;
+    bottom: -14px;
+    left: 0;
+    color: #ff5dff;
+    font-family: "Courier New", monospace;
+    font-size: 9px;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+    text-shadow: 0 0 3px #000;
+  }
+
+  /* "LEAKED" rotated stamp, distressed red */
+  .leaked-stamp {
+    position: absolute;
+    bottom: 9%;
+    left: 4%;
+    z-index: 60;
+    font-family: "Arial Black", Impact, sans-serif;
+    font-size: clamp(40px, 7vw, 108px);
+    font-weight: 900;
+    color: #d8181c;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    transform: rotate(-13deg);
+    border: 6px solid #d8181c;
+    padding: 4px 22px 6px;
+    border-radius: 4px;
+    opacity: 0.78;
+    text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.35);
+    box-shadow:
+      inset 0 0 0 2px rgba(216, 24, 28, 0.35),
+      0 0 18px rgba(216, 24, 28, 0.25);
+    /* Distressed look: blotchy alpha mask */
+    -webkit-mask-image:
+      radial-gradient(circle at 20% 30%, #000 70%, transparent 72%),
+      radial-gradient(circle at 75% 60%, #000 65%, transparent 67%),
+      linear-gradient(#000, #000);
+    -webkit-mask-composite: source-over;
+            mask-composite: add;
+    filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, 0.3)) contrast(1.05);
+  }
+
+  /* Bottom-right caption */
+  .leak-caption {
+    position: absolute;
+    bottom: 14px;
+    right: 16px;
+    z-index: 60;
+    font-family: "Courier New", "Lucida Console", monospace;
+    font-size: 11px;
+    color: #ff5db1;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    text-shadow:
+      0 0 8px rgba(255, 93, 177, 0.6),
+      0 0 1px #000,
+      0 1px 1px rgba(0, 0, 0, 0.7);
+    user-select: none;
+  }
+  .leak-caption .cy { color: #4de8ff; text-shadow: 0 0 8px rgba(77,232,255,0.6), 0 0 1px #000; }
+
+  /* Camera-side recording UI: REC dot + timestamp (does NOT tilt with phone) */
+  .rec-indicator {
+    position: fixed;
+    top: 14px;
+    right: 16px;
+    z-index: 90;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-family: "Courier New", "Lucida Console", monospace;
+    font-size: 13px;
+    font-weight: bold;
+    color: #ffffff;
+    letter-spacing: 0.1em;
+    text-shadow:
+      0 0 4px rgba(0, 0, 0, 0.7),
+      0 1px 2px rgba(0, 0, 0, 0.8);
+    user-select: none;
+  }
+  .rec-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #ff2424;
+    box-shadow: 0 0 10px #ff2424, 0 0 2px #fff inset;
+    animation: recBlink 1.05s steps(1, end) infinite;
+  }
+  @keyframes recBlink {
+    0%, 50%   { opacity: 1; }
+    51%, 100% { opacity: 0.15; }
+  }
+
+  /* Scanlines overlay (TV/phone-recording feel) */
+  .scanlines {
+    position: fixed;
+    inset: 0;
+    z-index: 95;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0)   0px,
+      rgba(0, 0, 0, 0)   2px,
+      rgba(0, 0, 0, 0.18) 3px,
+      rgba(0, 0, 0, 0)   4px
+    );
+    mix-blend-mode: multiply;
+    opacity: 0.55;
+    animation: flicker 6s ease-in-out infinite;
+  }
+  @keyframes flicker {
+    0%, 100% { opacity: 0.55; }
+    3%       { opacity: 0.30; }
+    4%       { opacity: 0.65; }
+    17%      { opacity: 0.45; }
+    62%      { opacity: 0.55; }
+    63%      { opacity: 0.25; }
+    64%      { opacity: 0.55; }
+    82%      { opacity: 0.55; }
+    84%      { opacity: 0.20; }
+    85%      { opacity: 0.55; }
+  }
+
+  /* Vignette */
+  .vignette {
+    position: fixed;
+    inset: 0;
+    z-index: 96;
+    pointer-events: none;
+    background: radial-gradient(ellipse at center,
+      rgba(0, 0, 0, 0)    50%,
+      rgba(0, 0, 0, 0.35) 85%,
+      rgba(0, 0, 0, 0.78) 100%);
+  }
+
+  /* Drifting horizontal "tear" / sync line */
+  .tear {
+    position: fixed;
+    left: 0;
+    top: -10px;
+    width: 100%;
+    height: 6px;
+    z-index: 97;
+    pointer-events: none;
+    background: linear-gradient(to bottom,
+      rgba(255, 255, 255, 0),
+      rgba(255, 255, 255, 0.55),
+      rgba(255, 255, 255, 0));
+    filter: blur(0.8px);
+    mix-blend-mode: screen;
+    opacity: 0;
+    animation: tearMove 9s linear infinite;
+  }
+  @keyframes tearMove {
+    0%   { top: -2%;  opacity: 0; }
+    4%   { opacity: 0.65; }
+    50%  { opacity: 0.5; }
+    96%  { opacity: 0.55; }
+    100% { top: 102%; opacity: 0; }
+  }
+
+  /* Ensure existing title sits above the tint but below the leak overlay */
+  .title { z-index: 35; position: absolute; }
+
+  /* Smaller screens: scale down dev-build chrome */
+  @media (max-width: 800px) {
+    .debug-hud   { font-size: 10px; min-width: 200px; }
+    .watermark   { font-size: 6vw; gap: 8vh; }
+    .leaked-stamp { font-size: clamp(34px, 9vw, 70px); padding: 4px 16px; border-width: 5px; }
+    .missing-tex { width: 60px; height: 60px; }
+  }
+  @media (max-width: 480px) {
+    .debug-hud   { font-size: 9px; min-width: 170px; padding: 6px 8px; }
+    .watermark   { font-size: 8vw; gap: 9vh; }
+    .leaked-stamp { font-size: clamp(28px, 11vw, 56px); }
+    .leak-caption { font-size: 9px; }
+    .missing-tex { width: 48px; height: 48px; bottom: 24%; }
+  }
+
+  /* Reduced-motion: disable the most distracting jitter/tear */
+  @media (prefers-reduced-motion: reduce) {
+    .phone-cam, .phone-jitter, .tear, .scanlines, .rec-dot {
+      animation: none !important;
+    }
+    .phone-cam { transform: none; }
+  }
 </style>
 </head>
 <body>
+
+<div class="phone-cam">
+<div class="phone-jitter">
 
 <div class="scene" role="img" aria-label="Animated helicopter flying across a sunny sky with mountains and clouds">
 
@@ -767,6 +1077,127 @@
 
   <div class="title">Helicopter Fly</div>
 </div>
+
+</div><!-- /.phone-jitter -->
+
+  <!-- Vice City neon tint, sits above scene but below leak chrome -->
+  <div class="vc-tint" aria-hidden="true"></div>
+
+  <!-- Diagonal repeating watermark text -->
+  <div class="watermark" aria-hidden="true">
+    <div class="wm-row">ROCKSTAR INTERNAL  |  DO NOT DISTRIBUTE  |  PRE-ALPHA v0.3.7  |  NDA</div>
+    <div class="wm-row alt">PROJECT AMERICAS  |  CONFIDENTIAL  |  WIP  |  NOT FOR PUBLIC RELEASE</div>
+    <div class="wm-row">PRE-ALPHA BUILD  |  INTERNAL DEV  |  DO NOT SHARE  |  NDA</div>
+    <div class="wm-row">VICE CITY 2025  |  LEONIDA  |  TEST CAPTURE  |  CONFIDENTIAL</div>
+    <div class="wm-row alt">ROCKSTAR INTERNAL  |  WIP  |  NDA  |  DO NOT DISTRIBUTE</div>
+    <div class="wm-row">PRE-ALPHA v0.3.7  |  PROJECT AMERICAS  |  CONFIDENTIAL</div>
+    <div class="wm-row">WIP  |  NDA  |  INTERNAL TESTING  |  DO NOT DISTRIBUTE</div>
+    <div class="wm-row alt">ROCKSTAR INTERNAL  |  PRE-ALPHA  |  LEONIDA / VC_DT  |  NDA</div>
+    <div class="wm-row">CONFIDENTIAL  |  WIP  |  DO NOT DISTRIBUTE  |  INTERNAL DEV</div>
+    <div class="wm-row">PRE-ALPHA BUILD v0.3.7  |  NDA  |  DO NOT SHARE</div>
+  </div>
+
+  <!-- Top-left dev-build debug HUD -->
+  <div class="debug-hud" aria-hidden="true">
+    <div>
+      <span class="lbl">FPS:</span> <span id="hud-fps" class="warn">24.7</span>
+      <span class="sep">|</span>
+      <span class="lbl">FT:</span> <span id="hud-ft" class="val">40.32ms</span>
+    </div>
+    <div>
+      <span class="lbl">DRAW:</span> <span id="hud-dc" class="val">2487</span>
+      <span class="sep">|</span>
+      <span class="lbl">TRIS:</span> <span class="val">3.42M</span>
+    </div>
+    <div>
+      <span class="lbl">POS:</span>
+      <span id="hud-x" class="val">-413.27</span> /
+      <span id="hud-y" class="val">86.04</span> /
+      <span id="hud-z" class="val">1248.91</span>
+    </div>
+    <div><span class="lbl">CAM:</span> <span class="val">heli_chase_03</span></div>
+    <div><span class="lbl">BUILD:</span> <span class="val">vice_city_internal_dev</span></div>
+    <div>
+      <span class="lbl">HASH:</span> <span class="val">a47f3b9c</span>
+      <span class="sep">|</span>
+      <span class="lbl">VER:</span> <span class="val">v0.3.7-alpha</span>
+    </div>
+    <div><span class="lbl">REGION:</span> <span class="val">LEONIDA / VC_DT</span></div>
+    <div><span class="lbl">STREAM:</span> <span class="err">!! LOD pop r_lod_bias=2</span></div>
+  </div>
+
+  <!-- Debug-render gag: missing texture checkerboard -->
+  <div class="missing-tex" aria-hidden="true"></div>
+
+  <!-- Bottom-left LEAKED stamp -->
+  <div class="leaked-stamp" aria-hidden="true">LEAKED</div>
+
+  <!-- Bottom-right caption -->
+  <div class="leak-caption" aria-hidden="true">
+    VICE CITY 2025 <span class="cy">//</span> INTERNAL TESTING BUILD
+  </div>
+
+</div><!-- /.phone-cam -->
+
+<!-- Camera-side overlays (do not tilt with the recorded screen) -->
+<div class="rec-indicator" aria-hidden="true">
+  <span class="rec-dot"></span>
+  <span class="rec-label">REC</span>
+  <span class="rec-time" id="rec-time">00:00:00</span>
+</div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="vignette" aria-hidden="true"></div>
+<div class="tear" aria-hidden="true"></div>
+
+<script>
+  (function () {
+    var fpsEl = document.getElementById('hud-fps');
+    var ftEl  = document.getElementById('hud-ft');
+    var dcEl  = document.getElementById('hud-dc');
+    var xEl   = document.getElementById('hud-x');
+    var yEl   = document.getElementById('hud-y');
+    var zEl   = document.getElementById('hud-z');
+    var recEl = document.getElementById('rec-time');
+
+    // Fluctuate FPS around 22-28 to feel like a struggling pre-alpha build
+    function tickFps() {
+      var fps = 22 + Math.random() * 6;
+      var ft  = 1000 / fps;
+      var dc  = Math.floor(2400 + Math.random() * 220);
+      if (fpsEl) fpsEl.textContent = fps.toFixed(1);
+      if (ftEl)  ftEl.textContent  = ft.toFixed(2) + 'ms';
+      if (dcEl)  dcEl.textContent  = dc;
+    }
+    setInterval(tickFps, 380);
+    tickFps();
+
+    // Slowly drifting world coordinates
+    var x = -413.27, y = 86.04, z = 1248.91;
+    function tickCoords() {
+      x += (Math.random() - 0.40) * 0.85;
+      y += (Math.random() - 0.50) * 0.18;
+      z += (Math.random() - 0.30) * 1.10;
+      if (xEl) xEl.textContent = x.toFixed(2);
+      if (yEl) yEl.textContent = y.toFixed(2);
+      if (zEl) zEl.textContent = z.toFixed(2);
+    }
+    setInterval(tickCoords, 140);
+    tickCoords();
+
+    // REC HH:MM:SS counter
+    var t0 = Date.now();
+    function pad(n) { return n < 10 ? '0' + n : '' + n; }
+    function tickRec() {
+      var s  = Math.floor((Date.now() - t0) / 1000);
+      var hh = Math.floor(s / 3600);
+      var mm = Math.floor((s % 3600) / 60);
+      var ss = s % 60;
+      if (recEl) recEl.textContent = pad(hh) + ':' + pad(mm) + ':' + pad(ss);
+    }
+    setInterval(tickRec, 1000);
+    tickRec();
+  })();
+</script>
 
 </body>
 </html>
