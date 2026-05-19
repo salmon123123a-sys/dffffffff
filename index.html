@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Helicopter Fly Animation</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    overflow: hidden;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #87b9e8;
+  }
+
+  /* ---------- SCENE ---------- */
+  .scene {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: linear-gradient(
+      to bottom,
+      #2a5da0 0%,
+      #4f8fc9 25%,
+      #87c0e8 55%,
+      #c9e4f5 80%,
+      #f6e6c0 95%,
+      #e9c98a 100%
+    );
+  }
+
+  /* ---------- SUN ---------- */
+  .sun {
+    position: absolute;
+    top: 9%;
+    right: 12%;
+    width: 110px;
+    height: 110px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #fff8d2 0%, #ffe070 40%, #ffb547 75%, rgba(255,180,70,0) 100%);
+    box-shadow:
+      0 0 60px rgba(255, 220, 130, 0.7),
+      0 0 140px rgba(255, 210, 110, 0.45),
+      0 0 240px rgba(255, 200, 90, 0.25);
+    animation: sunPulse 6s ease-in-out infinite;
+  }
+  .sun::before {
+    content: "";
+    position: absolute;
+    inset: -40px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,235,150,0.35), rgba(255,235,150,0) 60%);
+    animation: sunRays 14s linear infinite;
+  }
+  @keyframes sunPulse {
+    0%, 100% { transform: scale(1); filter: brightness(1); }
+    50%      { transform: scale(1.05); filter: brightness(1.1); }
+  }
+  @keyframes sunRays {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+  }
+
+  /* ---------- LIGHT RAYS ---------- */
+  .rays {
+    position: absolute;
+    top: 0; right: 0;
+    width: 60vw;
+    height: 100vh;
+    pointer-events: none;
+    background:
+      conic-gradient(from 200deg at 90% 12%,
+        rgba(255,240,180,0) 0deg,
+        rgba(255,240,180,0.18) 12deg,
+        rgba(255,240,180,0) 24deg,
+        rgba(255,240,180,0.12) 40deg,
+        rgba(255,240,180,0) 60deg,
+        rgba(255,240,180,0.16) 80deg,
+        rgba(255,240,180,0) 110deg);
+    mix-blend-mode: screen;
+    opacity: 0.7;
+    animation: rayShift 11s ease-in-out infinite alternate;
+  }
+  @keyframes rayShift {
+    from { opacity: 0.55; transform: translateX(0); }
+    to   { opacity: 0.85; transform: translateX(-12px); }
+  }
+
+  /* ---------- MOUNTAINS ---------- */
+  .mountains {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    pointer-events: none;
+  }
+  .mountains svg { display: block; width: 100%; height: 100%; }
+
+  .mountains.far  { bottom: 22%; height: 28%; opacity: 0.55; filter: blur(0.5px); }
+  .mountains.mid  { bottom: 18%; height: 26%; opacity: 0.78; }
+  .mountains.near { bottom: 14%; height: 22%; opacity: 1; }
+
+  /* ---------- GROUND ---------- */
+  .ground {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 18%;
+    background:
+      linear-gradient(to bottom,
+        #6fa84a 0%,
+        #5a9540 35%,
+        #487a33 70%,
+        #355c25 100%);
+    box-shadow: inset 0 14px 30px rgba(0,0,0,0.18);
+  }
+  .ground::before {
+    /* grass texture */
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      repeating-linear-gradient(90deg,
+        rgba(0,0,0,0.06) 0 2px,
+        transparent 2px 8px),
+      repeating-linear-gradient(180deg,
+        rgba(255,255,255,0.04) 0 2px,
+        transparent 2px 6px);
+    opacity: 0.6;
+  }
+  .ground::after {
+    /* horizon highlight */
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: linear-gradient(to bottom, rgba(255,255,255,0.6), rgba(255,255,255,0));
+  }
+
+  /* ---------- CLOUDS ---------- */
+  .cloud {
+    position: absolute;
+    pointer-events: none;
+    will-change: transform;
+  }
+  .cloud svg { display: block; }
+
+  .cloud.c1 { top: 14%; left: -18%; transform: scale(1.0); animation: drift1 38s linear infinite; opacity: 0.95; }
+  .cloud.c2 { top: 26%; left: -22%; transform: scale(0.7); animation: drift2 55s linear infinite; opacity: 0.85; }
+  .cloud.c3 { top:  8%; left: -15%; transform: scale(1.3); animation: drift3 70s linear infinite; opacity: 0.7; }
+  .cloud.c4 { top: 34%; left: -28%; transform: scale(0.55); animation: drift1 45s linear infinite; animation-delay: -20s; opacity: 0.7; }
+  .cloud.c5 { top: 20%; left: -25%; transform: scale(0.85); animation: drift2 48s linear infinite; animation-delay: -10s; opacity: 0.9; }
+  .cloud.c6 { top: 42%; left: -30%; transform: scale(0.45); animation: drift3 80s linear infinite; animation-delay: -35s; opacity: 0.55; }
+
+  @keyframes drift1 { from { transform: translateX(0) scale(1.0); } to { transform: translateX(140vw) scale(1.0); } }
+  @keyframes drift2 { from { transform: translateX(0) scale(0.7); } to { transform: translateX(150vw) scale(0.7); } }
+  @keyframes drift3 { from { transform: translateX(0) scale(1.3); } to { transform: translateX(135vw) scale(1.3); } }
+
+  /* ---------- BIRDS ---------- */
+  .bird-flock {
+    position: absolute;
+    top: 30%;
+    left: -10%;
+    animation: birdMove 28s linear infinite;
+  }
+  .bird {
+    display: inline-block;
+    width: 22px;
+    height: 14px;
+    margin-right: 18px;
+    color: #2a2a35;
+  }
+  .bird svg { display: block; width: 100%; height: 100%; }
+  .bird-wings { transform-origin: 50% 50%; animation: flap 0.45s ease-in-out infinite; }
+  .bird:nth-child(2) .bird-wings { animation-delay: -0.12s; }
+  .bird:nth-child(3) .bird-wings { animation-delay: -0.24s; }
+
+  @keyframes flap {
+    0%, 100% { transform: scaleY(1) translateY(0); }
+    50%      { transform: scaleY(0.45) translateY(-1px); }
+  }
+  @keyframes birdMove {
+    0%   { transform: translate(0, 0); }
+    50%  { transform: translate(60vw, -30px); }
+    100% { transform: translate(130vw, 10px); }
+  }
+
+  /* ---------- HELICOPTER FLIGHT PATH ---------- */
+  .heli-path {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .helicopter {
+    position: absolute;
+    top: 38%;
+    left: -260px;
+    width: 360px;
+    height: 200px;
+    transform-origin: 50% 50%;
+    animation:
+      flyAcross 16s linear infinite,
+      bob       3.2s ease-in-out infinite,
+      tilt      6.4s ease-in-out infinite;
+    will-change: transform;
+    filter: drop-shadow(0 18px 14px rgba(0, 30, 60, 0.18));
+  }
+
+  @keyframes flyAcross {
+    0%   { left: -28%; }
+    100% { left: 110%; }
+  }
+  @keyframes bob {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-14px); }
+  }
+  @keyframes tilt {
+    0%, 100% { rotate: -1.5deg; }
+    50%      { rotate:  1.5deg; }
+  }
+
+  /* Wrap the helicopter so flight + bob + tilt can stack cleanly */
+  .heli-wrap {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    animation: bob 3.2s ease-in-out infinite;
+  }
+  .heli-tilt {
+    width: 100%;
+    height: 100%;
+    transform-origin: 50% 60%;
+    animation: tilt 5.4s ease-in-out infinite;
+  }
+  .heli-fly {
+    position: absolute;
+    top: 30%;
+    left: -360px;
+    width: 360px;
+    height: 200px;
+    animation: flyAcross 18s linear infinite;
+    filter: drop-shadow(0 22px 18px rgba(0, 30, 60, 0.22));
+  }
+
+  /* Override the older single-element approach */
+  .helicopter { animation: none; filter: none; }
+
+  /* ---------- ROTORS ---------- */
+  .main-rotor {
+    transform-origin: 180px 60px;
+    animation: spin 0.10s linear infinite;
+  }
+  .tail-rotor {
+    transform-origin: 322px 95px;
+    animation: spin 0.08s linear infinite;
+  }
+  @keyframes spin {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+  }
+
+  /* Rotor disc blur (the spinning ghost ring) */
+  .rotor-disc {
+    transform-origin: 180px 60px;
+    animation: discSpin 0.6s linear infinite;
+    opacity: 0.35;
+  }
+  @keyframes discSpin {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+  }
+
+  /* ---------- ROTOR WASH LINES ---------- */
+  .wash {
+    position: absolute;
+    top: 64px;
+    left: 40px;
+    width: 280px;
+    height: 30px;
+    pointer-events: none;
+  }
+  .wash span {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 22px;
+    height: 2px;
+    background: linear-gradient(to right, rgba(255,255,255,0.0), rgba(255,255,255,0.7), rgba(255,255,255,0));
+    border-radius: 2px;
+    animation: washMove 1.1s linear infinite;
+  }
+  .wash span:nth-child(1) { top: 30%;  animation-delay: 0s;    width: 30px; }
+  .wash span:nth-child(2) { top: 55%;  animation-delay: -0.3s; width: 18px; }
+  .wash span:nth-child(3) { top: 72%;  animation-delay: -0.6s; width: 26px; }
+  .wash span:nth-child(4) { top: 42%;  animation-delay: -0.9s; width: 22px; }
+  @keyframes washMove {
+    0%   { transform: translateX(280px); opacity: 0; }
+    20%  { opacity: 0.9; }
+    80%  { opacity: 0.6; }
+    100% { transform: translateX(-30px); opacity: 0; }
+  }
+
+  /* ---------- EXHAUST HEAT SHIMMER ---------- */
+  .heat {
+    position: absolute;
+    top: 92px;
+    left: 232px;
+    width: 30px;
+    height: 18px;
+    pointer-events: none;
+  }
+  .heat span {
+    position: absolute;
+    bottom: 0;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,200,140,0.8), rgba(255,200,140,0));
+    animation: heatRise 1.4s ease-out infinite;
+  }
+  .heat span:nth-child(1) { left: 0;   animation-delay: 0s;    }
+  .heat span:nth-child(2) { left: 10px; animation-delay: -0.5s; }
+  .heat span:nth-child(3) { left: 20px; animation-delay: -1.0s; }
+  @keyframes heatRise {
+    0%   { transform: translateY(0)   scale(0.6); opacity: 0;   }
+    20%  { opacity: 0.8; }
+    100% { transform: translateY(-26px) scale(1.6); opacity: 0; }
+  }
+
+  /* ---------- NAVIGATION LIGHTS ---------- */
+  .nav-light-red {
+    transform-origin: center;
+    animation: blinkRed 1.6s ease-in-out infinite;
+  }
+  .nav-light-green {
+    transform-origin: center;
+    animation: blinkGreen 1.6s ease-in-out infinite;
+  }
+  .strobe {
+    transform-origin: center;
+    animation: strobe 1.2s ease-in-out infinite;
+  }
+  @keyframes blinkRed {
+    0%, 45%, 100% { fill: #5a1010; filter: none; }
+    50%, 55%       { fill: #ff2a2a; filter: drop-shadow(0 0 6px #ff5050); }
+  }
+  @keyframes blinkGreen {
+    0%, 45%, 100% { fill: #0e3a16; filter: none; }
+    50%, 55%       { fill: #36ff66; filter: drop-shadow(0 0 6px #66ff88); }
+  }
+  @keyframes strobe {
+    0%, 80%, 100% { fill: #444; filter: none; }
+    85%, 90%      { fill: #fffbe6; filter: drop-shadow(0 0 8px #fff); }
+  }
+
+  /* ---------- GROUND SHADOW ---------- */
+  .heli-shadow {
+    position: absolute;
+    bottom: 14%;
+    left: -360px;
+    width: 220px;
+    height: 28px;
+    background: radial-gradient(ellipse at center, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.18) 55%, rgba(0,0,0,0) 80%);
+    transform: translateX(0);
+    animation: shadowFly 18s linear infinite, shadowPulse 3.2s ease-in-out infinite;
+    filter: blur(2px);
+    pointer-events: none;
+  }
+  @keyframes shadowFly {
+    0%   { left: -28%; }
+    100% { left: 110%; }
+  }
+  @keyframes shadowPulse {
+    0%, 100% { transform: scaleX(1)    scaleY(1);   opacity: 0.55; }
+    50%      { transform: scaleX(1.08) scaleY(0.85); opacity: 0.42; }
+  }
+
+  /* ---------- TITLE ---------- */
+  .title {
+    position: absolute;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: #ffffff;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.35);
+    letter-spacing: 2px;
+    font-size: clamp(14px, 1.6vw, 20px);
+    text-transform: uppercase;
+    font-weight: 600;
+    opacity: 0.85;
+    user-select: none;
+  }
+
+  /* ---------- RESPONSIVE ---------- */
+  @media (max-width: 800px) {
+    .heli-fly { width: 260px; height: 145px; top: 28%; left: -260px; }
+    .main-rotor { transform-origin: 180px 60px; }
+    .heli-shadow { width: 150px; height: 20px; }
+    .sun { width: 80px; height: 80px; }
+  }
+  @media (max-width: 480px) {
+    .heli-fly { width: 200px; height: 112px; top: 26%; left: -200px; }
+    .heli-shadow { width: 120px; height: 16px; }
+    .sun { width: 64px; height: 64px; right: 10%; }
+    .title { font-size: 12px; }
+  }
+
+  /* Respect reduced motion */
+  @media (prefers-reduced-motion: reduce) {
+    .heli-fly, .heli-shadow, .cloud, .bird-flock, .sun, .sun::before, .rays {
+      animation-duration: 60s !important;
+    }
+    .main-rotor, .tail-rotor, .rotor-disc {
+      animation-duration: 1s !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="scene" role="img" aria-label="Animated helicopter flying across a sunny sky with mountains and clouds">
+
+  <!-- Sun + light rays -->
+  <div class="sun" aria-hidden="true"></div>
+  <div class="rays" aria-hidden="true"></div>
+
+  <!-- Distant mountains (parallax layers) -->
+  <div class="mountains far" aria-hidden="true">
+    <svg viewBox="0 0 1600 200" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="mtnFar" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%"  stop-color="#7a93b8"/>
+          <stop offset="100%" stop-color="#516a8e"/>
+        </linearGradient>
+      </defs>
+      <path fill="url(#mtnFar)" d="M0,200 L0,120 L120,70 L220,110 L340,60 L460,100 L600,50 L740,95 L880,55 L1020,90 L1180,60 L1320,100 L1460,70 L1600,110 L1600,200 Z"/>
+    </svg>
+  </div>
+
+  <div class="mountains mid" aria-hidden="true">
+    <svg viewBox="0 0 1600 220" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="mtnMid" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%"  stop-color="#5e7a6a"/>
+          <stop offset="100%" stop-color="#3e5a4d"/>
+        </linearGradient>
+      </defs>
+      <path fill="url(#mtnMid)" d="M0,220 L0,150 L100,90 L200,140 L320,70 L420,130 L540,80 L680,140 L820,90 L960,150 L1100,80 L1240,140 L1380,90 L1500,150 L1600,110 L1600,220 Z"/>
+      <!-- snow caps -->
+      <path fill="rgba(255,255,255,0.55)" d="M310,75 L320,70 L334,82 L324,86 Z M675,140 L685,128 L700,142 L688,148 Z M1095,82 L1105,76 L1118,90 L1108,94 Z"/>
+    </svg>
+  </div>
+
+  <div class="mountains near" aria-hidden="true">
+    <svg viewBox="0 0 1600 220" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="mtnNear" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%"  stop-color="#3d5e3a"/>
+          <stop offset="100%" stop-color="#243e26"/>
+        </linearGradient>
+      </defs>
+      <path fill="url(#mtnNear)" d="M0,220 L0,170 L80,130 L180,170 L280,110 L380,160 L500,120 L620,170 L760,130 L880,180 L1020,140 L1160,180 L1300,140 L1440,180 L1600,150 L1600,220 Z"/>
+    </svg>
+  </div>
+
+  <!-- Ground -->
+  <div class="ground" aria-hidden="true"></div>
+
+  <!-- Clouds (parallax, varying speeds and sizes) -->
+  <div class="cloud c1" aria-hidden="true">
+    <svg width="220" height="80" viewBox="0 0 220 80">
+      <defs>
+        <radialGradient id="cg1" cx="50%" cy="40%" r="60%">
+          <stop offset="0%"  stop-color="#ffffff"/>
+          <stop offset="70%" stop-color="#f3f7fb"/>
+          <stop offset="100%" stop-color="#cdddec"/>
+        </radialGradient>
+      </defs>
+      <g fill="url(#cg1)">
+        <ellipse cx="50"  cy="50" rx="38" ry="22"/>
+        <ellipse cx="90"  cy="38" rx="34" ry="26"/>
+        <ellipse cx="130" cy="46" rx="40" ry="22"/>
+        <ellipse cx="170" cy="52" rx="32" ry="18"/>
+      </g>
+    </svg>
+  </div>
+
+  <div class="cloud c2" aria-hidden="true">
+    <svg width="180" height="70" viewBox="0 0 180 70">
+      <g fill="#ffffff">
+        <ellipse cx="40"  cy="42" rx="30" ry="18"/>
+        <ellipse cx="80"  cy="32" rx="28" ry="22"/>
+        <ellipse cx="120" cy="42" rx="32" ry="18"/>
+        <ellipse cx="150" cy="46" rx="22" ry="14"/>
+      </g>
+    </svg>
+  </div>
+
+  <div class="cloud c3" aria-hidden="true">
+    <svg width="260" height="90" viewBox="0 0 260 90">
+      <g fill="#fefefe">
+        <ellipse cx="60"  cy="58" rx="44" ry="24"/>
+        <ellipse cx="110" cy="42" rx="40" ry="28"/>
+        <ellipse cx="160" cy="52" rx="46" ry="24"/>
+        <ellipse cx="210" cy="60" rx="36" ry="20"/>
+      </g>
+    </svg>
+  </div>
+
+  <div class="cloud c4" aria-hidden="true">
+    <svg width="160" height="60" viewBox="0 0 160 60">
+      <g fill="#ffffff">
+        <ellipse cx="40"  cy="36" rx="28" ry="16"/>
+        <ellipse cx="80"  cy="28" rx="26" ry="20"/>
+        <ellipse cx="120" cy="38" rx="30" ry="16"/>
+      </g>
+    </svg>
+  </div>
+
+  <div class="cloud c5" aria-hidden="true">
+    <svg width="200" height="74" viewBox="0 0 200 74">
+      <g fill="#ffffff">
+        <ellipse cx="50"  cy="46" rx="34" ry="20"/>
+        <ellipse cx="92"  cy="34" rx="32" ry="24"/>
+        <ellipse cx="138" cy="44" rx="36" ry="20"/>
+        <ellipse cx="172" cy="50" rx="24" ry="14"/>
+      </g>
+    </svg>
+  </div>
+
+  <div class="cloud c6" aria-hidden="true">
+    <svg width="140" height="56" viewBox="0 0 140 56">
+      <g fill="#ffffff">
+        <ellipse cx="36" cy="34" rx="24" ry="14"/>
+        <ellipse cx="70" cy="26" rx="22" ry="18"/>
+        <ellipse cx="104" cy="34" rx="26" ry="14"/>
+      </g>
+    </svg>
+  </div>
+
+  <!-- Birds in V formation -->
+  <div class="bird-flock" aria-hidden="true">
+    <span class="bird">
+      <svg viewBox="0 0 22 14"><g class="bird-wings" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+        <path d="M1 10 Q 6 1 11 8 Q 16 1 21 10"/>
+      </g></svg>
+    </span>
+    <span class="bird">
+      <svg viewBox="0 0 22 14"><g class="bird-wings" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+        <path d="M1 10 Q 6 1 11 8 Q 16 1 21 10"/>
+      </g></svg>
+    </span>
+    <span class="bird">
+      <svg viewBox="0 0 22 14"><g class="bird-wings" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+        <path d="M1 10 Q 6 1 11 8 Q 16 1 21 10"/>
+      </g></svg>
+    </span>
+  </div>
+
+  <!-- Ground shadow that tracks the helicopter -->
+  <div class="heli-shadow" aria-hidden="true"></div>
+
+  <!-- Helicopter flying across the screen -->
+  <div class="heli-fly" aria-hidden="true">
+    <div class="heli-wrap">
+      <div class="heli-tilt">
+
+        <!-- Rotor wash motion lines (behind the body) -->
+        <div class="wash">
+          <span></span><span></span><span></span><span></span>
+        </div>
+
+        <!-- Exhaust heat shimmer -->
+        <div class="heat">
+          <span></span><span></span><span></span>
+        </div>
+
+        <svg viewBox="0 0 360 200" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <!-- Body gradient -->
+            <linearGradient id="bodyGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%"  stop-color="#3a89c9"/>
+              <stop offset="50%" stop-color="#2a6ca6"/>
+              <stop offset="100%" stop-color="#1a4f80"/>
+            </linearGradient>
+            <linearGradient id="bellyGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%"  stop-color="#1a4f80"/>
+              <stop offset="100%" stop-color="#0d2f4f"/>
+            </linearGradient>
+            <linearGradient id="cockpitGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%"  stop-color="#cfeaff"/>
+              <stop offset="40%" stop-color="#7fb6df"/>
+              <stop offset="100%" stop-color="#3b6f95"/>
+            </linearGradient>
+            <linearGradient id="bladeGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#2c2c34"/>
+              <stop offset="50%" stop-color="#15151a"/>
+              <stop offset="100%" stop-color="#2c2c34"/>
+            </linearGradient>
+            <radialGradient id="discGrad" cx="50%" cy="50%" r="50%">
+              <stop offset="0%"  stop-color="rgba(40,40,50,0.0)"/>
+              <stop offset="70%" stop-color="rgba(40,40,50,0.15)"/>
+              <stop offset="100%" stop-color="rgba(40,40,50,0.0)"/>
+            </radialGradient>
+            <linearGradient id="stripeGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%"  stop-color="#ffd84a"/>
+              <stop offset="100%" stop-color="#ffae22"/>
+            </linearGradient>
+            <filter id="shine" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="1.2"/>
+            </filter>
+          </defs>
+
+          <!-- Tail boom -->
+          <path d="M 200,100 L 320,90 L 332,100 L 320,108 L 200,112 Z"
+                fill="url(#bodyGrad)" stroke="#0d2f4f" stroke-width="1.2"/>
+
+          <!-- Tail boom yellow stripe -->
+          <path d="M 210,98 L 318,92 L 322,99 L 318,105 L 210,107 Z"
+                fill="url(#stripeGrad)" opacity="0.85"/>
+
+          <!-- Tail fin (vertical stabilizer) -->
+          <path d="M 312,88 L 348,72 L 352,95 L 332,100 Z"
+                fill="url(#bodyGrad)" stroke="#0d2f4f" stroke-width="1.2"/>
+          <!-- Tail fin highlight -->
+          <path d="M 316,86 L 344,74 L 346,82 L 322,90 Z" fill="rgba(255,255,255,0.18)"/>
+
+          <!-- Horizontal stabilizer -->
+          <path d="M 300,98 L 316,92 L 322,100 L 316,108 L 300,104 Z"
+                fill="#1a4f80" stroke="#0d2f4f" stroke-width="1"/>
+
+          <!-- Tail rotor housing -->
+          <circle cx="322" cy="95" r="5" fill="#0d2f4f"/>
+
+          <!-- Tail rotor (spinning) -->
+          <g class="tail-rotor">
+            <rect x="318" y="80" width="8" height="30" rx="2" fill="url(#bladeGrad)"/>
+            <rect x="307" y="91" width="30" height="8" rx="2" fill="url(#bladeGrad)"/>
+            <circle cx="322" cy="95" r="3" fill="#1a1a22"/>
+          </g>
+
+          <!-- Main fuselage body -->
+          <path d="
+            M 60,100
+            C 60,70 110,52 170,52
+            C 220,52 248,68 250,86
+            L 252,108
+            C 248,120 230,128 200,130
+            L 110,132
+            C 80,130 60,120 60,100 Z"
+            fill="url(#bodyGrad)" stroke="#0d2f4f" stroke-width="1.4"/>
+
+          <!-- Belly (darker underside) -->
+          <path d="
+            M 70,112
+            C 80,128 200,134 240,118
+            L 250,110
+            C 240,128 200,134 110,134
+            C 80,132 68,124 70,112 Z"
+            fill="url(#bellyGrad)" opacity="0.85"/>
+
+          <!-- Yellow racing stripe along body -->
+          <path d="M 75,108 C 130,118 220,116 248,106 L 248,112 C 220,122 130,124 75,114 Z"
+                fill="url(#stripeGrad)" opacity="0.9"/>
+
+          <!-- Cockpit / windshield -->
+          <path d="
+            M 70,98
+            C 70,76 110,60 158,60
+            C 158,60 158,90 158,98
+            C 158,102 150,104 130,104
+            L 80,104
+            C 72,104 70,102 70,98 Z"
+            fill="url(#cockpitGrad)" stroke="#0d2f4f" stroke-width="1.2"/>
+
+          <!-- Cockpit window frame divider -->
+          <line x1="112" y1="62" x2="112" y2="104" stroke="#0d2f4f" stroke-width="1.4"/>
+          <line x1="80" y1="98" x2="156" y2="98" stroke="#0d2f4f" stroke-width="1"/>
+
+          <!-- Cockpit reflection highlight -->
+          <path d="M 78,82 C 96,72 124,66 150,66 L 150,72 C 124,72 100,78 84,86 Z"
+                fill="rgba(255,255,255,0.45)" filter="url(#shine)"/>
+          <path d="M 86,92 C 100,88 120,86 140,86 L 140,90 C 120,90 102,93 88,96 Z"
+                fill="rgba(255,255,255,0.25)"/>
+
+          <!-- Side passenger window -->
+          <rect x="166" y="74" width="36" height="22" rx="6" fill="url(#cockpitGrad)" stroke="#0d2f4f" stroke-width="1.2"/>
+          <rect x="170" y="78" width="14" height="14" rx="3" fill="rgba(255,255,255,0.35)"/>
+
+          <!-- Door outline -->
+          <path d="M 160,76 L 160,118 L 210,120 L 212,76 Z"
+                fill="none" stroke="#0d2f4f" stroke-width="1.1" stroke-dasharray="0"/>
+          <!-- Door handle -->
+          <rect x="200" y="100" width="6" height="2" rx="1" fill="#0d2f4f"/>
+
+          <!-- Rivets -->
+          <g fill="#0d2f4f" opacity="0.55">
+            <circle cx="86"  cy="118" r="1.2"/>
+            <circle cx="110" cy="120" r="1.2"/>
+            <circle cx="134" cy="121" r="1.2"/>
+            <circle cx="158" cy="121" r="1.2"/>
+            <circle cx="184" cy="120" r="1.2"/>
+            <circle cx="208" cy="119" r="1.2"/>
+            <circle cx="232" cy="116" r="1.2"/>
+          </g>
+
+          <!-- Exhaust port -->
+          <rect x="226" y="92" width="14" height="10" rx="2" fill="#1a1a1f" stroke="#0d2f4f" stroke-width="1"/>
+          <rect x="228" y="94" width="10" height="6" rx="1" fill="#3b3b46"/>
+
+          <!-- Antenna on top -->
+          <line x1="180" y1="56" x2="180" y2="44" stroke="#1a1a22" stroke-width="1.4"/>
+          <circle cx="180" cy="43" r="1.6" fill="#1a1a22"/>
+
+          <!-- Pitot tube on nose -->
+          <line x1="60" y1="92" x2="50" y2="90" stroke="#1a1a22" stroke-width="1.4"/>
+
+          <!-- Main rotor mast -->
+          <rect x="176" y="48" width="8" height="14" rx="1" fill="#1a1a22"/>
+          <rect x="172" y="44" width="16" height="6" rx="2" fill="#2a2a35"/>
+
+          <!-- Landing skids -->
+          <!-- Vertical struts -->
+          <line x1="92"  y1="128" x2="86"  y2="156" stroke="#1a1a22" stroke-width="3" stroke-linecap="round"/>
+          <line x1="132" y1="132" x2="128" y2="156" stroke="#1a1a22" stroke-width="3" stroke-linecap="round"/>
+          <line x1="180" y1="132" x2="184" y2="156" stroke="#1a1a22" stroke-width="3" stroke-linecap="round"/>
+          <line x1="220" y1="130" x2="224" y2="156" stroke="#1a1a22" stroke-width="3" stroke-linecap="round"/>
+          <!-- Skid rails -->
+          <path d="M 78,158 Q 80,150 92,150 L 220,150 Q 232,150 234,158 Q 232,162 220,160 L 92,160 Q 80,162 78,158 Z"
+                fill="#1a1a22"/>
+          <path d="M 78,158 L 234,158" stroke="#3a3a45" stroke-width="1" opacity="0.6"/>
+
+          <!-- Navigation lights -->
+          <circle class="nav-light-red"   cx="62"  cy="100" r="3" fill="#5a1010"/>
+          <circle class="nav-light-green" cx="252" cy="108" r="3" fill="#0e3a16"/>
+          <circle class="strobe"          cx="180" cy="44"  r="2" fill="#444"/>
+
+          <!-- Number / decal -->
+          <text x="184" y="118" font-family="Verdana, sans-serif" font-size="9" font-weight="bold" fill="#0d2f4f" opacity="0.85">N-417</text>
+
+          <!-- Spinning rotor disc (subtle blur ring) -->
+          <ellipse class="rotor-disc" cx="180" cy="60" rx="155" ry="6" fill="url(#discGrad)"/>
+
+          <!-- Main rotor blades (spinning fast) -->
+          <g class="main-rotor">
+            <!-- Blade 1 -->
+            <rect x="25"  y="57" width="310" height="6" rx="2" fill="url(#bladeGrad)"/>
+            <!-- Blade 2 (perpendicular for a 2-blade look in motion) -->
+            <rect x="177" y="-95" width="6" height="310" rx="2" fill="url(#bladeGrad)" opacity="0.55"/>
+            <!-- Hub -->
+            <circle cx="180" cy="60" r="6" fill="#1a1a22" stroke="#3a3a45" stroke-width="1"/>
+            <circle cx="180" cy="60" r="2" fill="#3a3a45"/>
+          </g>
+
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="title">Helicopter Fly</div>
+</div>
+
+</body>
+</html>
