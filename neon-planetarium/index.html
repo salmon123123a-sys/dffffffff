@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Неоновый планетарий — обсерватория вымышленных созвездий</title>
+<meta name="description" content="Интерактивная обсерватория: генератор вымышленных созвездий с их историями.">
+<style>
+  :root{
+    --bg:#06070d;
+    --bg-2:#0b0e1a;
+    --ink:#e8ecff;
+    --ink-dim:#8b93b8;
+    --accent:#7df9ff;
+    --accent-2:#ff7de9;
+    --gold:#ffd97d;
+    --line:rgba(125,249,255,.18);
+    --serif:"Georgia","Times New Roman",serif;
+    --mono:"SF Mono","Cascadia Code","Consolas",monospace;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--serif);
+    overflow-x:hidden;
+    line-height:1.6;
+  }
+  #sky{
+    position:fixed;inset:0;
+    z-index:0;
+    cursor:crosshair;
+  }
+  .vignette{
+    position:fixed;inset:0;z-index:1;pointer-events:none;
+    background:radial-gradient(ellipse at 50% 40%, transparent 40%, rgba(4,5,10,.75) 100%);
+  }
+  .wrap{position:relative;z-index:2;pointer-events:none}
+  .wrap a,.wrap button{pointer-events:auto}
+
+  header{
+    min-height:92vh;
+    display:flex;flex-direction:column;justify-content:center;align-items:center;
+    text-align:center;padding:2rem;
+  }
+  .kicker{
+    font-family:var(--mono);
+    font-size:.72rem;letter-spacing:.45em;text-transform:uppercase;
+    color:var(--accent);
+    border:1px solid var(--line);
+    padding:.55em 1.4em;border-radius:99px;
+    backdrop-filter:blur(4px);
+    animation:fadeUp 1.2s ease both;
+  }
+  h1{
+    font-size:clamp(2.6rem,8vw,6.5rem);
+    font-weight:400;
+    margin:.4em 0 .2em;
+    letter-spacing:.02em;
+    line-height:1.05;
+    animation:fadeUp 1.2s .15s ease both;
+  }
+  h1 em{
+    font-style:italic;
+    background:linear-gradient(95deg,var(--accent),var(--accent-2) 70%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .sub{
+    max-width:34em;color:var(--ink-dim);font-size:1.05rem;
+    animation:fadeUp 1.2s .3s ease both;
+  }
+  .hint{
+    margin-top:3.2rem;font-family:var(--mono);font-size:.7rem;
+    letter-spacing:.25em;text-transform:uppercase;color:var(--ink-dim);
+    animation:pulse 2.6s ease-in-out infinite;
+  }
+  @keyframes fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+  @keyframes pulse{0%,100%{opacity:.35}50%{opacity:.9}}
+
+  main{max-width:780px;margin:0 auto;padding:0 1.4rem 6rem}
+  .panel{
+    background:linear-gradient(160deg,rgba(11,14,26,.88),rgba(6,7,13,.92));
+    border:1px solid var(--line);
+    border-radius:18px;
+    padding:2.6rem 2.4rem;
+    backdrop-filter:blur(10px);
+    box-shadow:0 30px 80px rgba(0,0,0,.5);
+  }
+  .panel + .panel{margin-top:2.2rem}
+  .label{
+    font-family:var(--mono);font-size:.68rem;letter-spacing:.4em;
+    text-transform:uppercase;color:var(--accent-2);margin-bottom:1rem;
+  }
+  #const-name{
+    font-size:clamp(1.8rem,4.5vw,2.8rem);
+    font-style:italic;margin-bottom:.2em;
+  }
+  #const-latin{
+    font-family:var(--mono);font-size:.78rem;color:var(--gold);
+    letter-spacing:.2em;margin-bottom:1.2rem;
+  }
+  #const-story{color:var(--ink-dim);font-size:1.02rem;max-width:38em}
+  .meta{
+    display:flex;gap:2.2rem;flex-wrap:wrap;margin-top:1.6rem;
+    font-family:var(--mono);font-size:.72rem;color:var(--ink-dim);
+  }
+  .meta b{display:block;color:var(--ink);font-size:1rem;margin-top:.2em}
+  button.gen{
+    margin-top:2rem;
+    font-family:var(--mono);font-size:.78rem;letter-spacing:.3em;text-transform:uppercase;
+    color:var(--bg);background:linear-gradient(95deg,var(--accent),var(--accent-2));
+    border:none;border-radius:99px;padding:1em 2.4em;cursor:pointer;
+    transition:transform .25s,box-shadow .25s;
+  }
+  button.gen:hover{transform:translateY(-2px);box-shadow:0 10px 40px rgba(125,249,255,.35)}
+  button.gen:active{transform:translateY(0)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1.4rem;margin-top:1.4rem}
+  .card h3{font-style:italic;font-weight:400;font-size:1.15rem;margin-bottom:.3em;color:var(--accent)}
+  .card p{font-size:.9rem;color:var(--ink-dim)}
+  footer{
+    text-align:center;padding:3rem 1rem 4rem;
+    font-family:var(--mono);font-size:.68rem;letter-spacing:.3em;
+    text-transform:uppercase;color:var(--ink-dim);
+  }
+  @media(max-width:600px){.panel{padding:1.8rem 1.4rem}}
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<div class="vignette"></div>
+
+<div class="wrap">
+  <header>
+    <span class="kicker">Обсерватория № 7 · открыта ночью</span>
+    <h1>Неоновый <em>планетарий</em></h1>
+    <p class="sub">Каждую ночь небо рисует созвездия, которых не существует.
+    Мы их ловим, называем и записываем их истории — пока они не растворились к рассвету.</p>
+    <p class="hint">▼ двигайте мышью по небу · кликните, чтобы зажечь звезду ▼</p>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div class="label">Созвездие этой ночи</div>
+      <h2 id="const-name">Хвост Бессонницы</h2>
+      <div id="const-latin">CAUDA INSOMNIAE · 7 ЗВЁЗД</div>
+      <p id="const-story">Появляется над городами, где кто-то не спит третью ночь подряд. Астрономы спорят, существует ли оно, но бариста ночных кофеен видят его постоянно.</p>
+      <div class="meta">
+        <span>Яркость<b id="m-bright">4.2ᵐ</b></span>
+        <span>Расстояние<b id="m-dist">812 св. лет</b></span>
+        <span>Видно до<b id="m-until">04:47</b></span>
+      </div>
+      <button class="gen" id="gen">⟳ Открыть новое созвездие</button>
+    </section>
+
+    <section class="panel">
+      <div class="label">Журнал обсерватории</div>
+      <div class="grid">
+        <div class="card">
+          <h3>Полночные часы</h3>
+          <p>Купол открывается в 23:00 и закрывается, когда последний посетитель перестаёт смотреть вверх.</p>
+        </div>
+        <div class="card">
+          <h3>Правило тишины</h3>
+          <p>Говорить можно только шёпотом: громкие слова сбивают звёзды с орбит. Проверено дважды.</p>
+        </div>
+        <div class="card">
+          <h3>Гарантия чуда</h3>
+          <p>Если за ночь вы не увидите ни одного нового созвездия — следующая бессонница за наш счёт.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>Неоновый планетарий · координаты неизвестны · работаем до рассвета</footer>
+</div>
+
+<script>
+// ─── звёздное небо ───────────────────────────────────────────
+const cv = document.getElementById('sky');
+const cx = cv.getContext('2d');
+let W, H, stars = [], shoot = [], sparks = [];
+const mouse = {x:-999, y:-999};
+
+function resize(){
+  W = cv.width = innerWidth * devicePixelRatio;
+  H = cv.height = innerHeight * devicePixelRatio;
+  cv.style.width = innerWidth+'px';
+  cv.style.height = innerHeight+'px';
+  stars = Array.from({length: Math.min(260, innerWidth/4)}, () => ({
+    x: Math.random()*W, y: Math.random()*H,
+    r: Math.random()*1.6 + .4,
+    tw: Math.random()*Math.PI*2,
+    sp: .002 + Math.random()*.01,
+    hue: Math.random() < .12 ? 315 : (Math.random() < .5 ? 185 : 220)
+  }));
+}
+addEventListener('resize', resize); resize();
+
+addEventListener('pointermove', e => {
+  mouse.x = e.clientX * devicePixelRatio;
+  mouse.y = e.clientY * devicePixelRatio;
+});
+addEventListener('click', e => {
+  const x = e.clientX * devicePixelRatio, y = e.clientY * devicePixelRatio;
+  for(let i=0;i<26;i++){
+    const a = Math.random()*Math.PI*2, v = (Math.random()*2.5+.5)*devicePixelRatio;
+    sparks.push({x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v, life:1, hue: Math.random()<.5?185:315});
+  }
+  stars.push({x, y, r:1.8, tw:0, sp:.008, hue:48});
+});
+
+function spawnShoot(){
+  if(Math.random() < .012 && shoot.length < 3){
+    shoot.push({
+      x: Math.random()*W, y: Math.random()*H*.4,
+      vx: (Math.random()*6+5)*devicePixelRatio, vy: (Math.random()*2.5+1.5)*devicePixelRatio,
+      life: 1
+    });
+  }
+}
+
+function frame(){
+  cx.clearRect(0,0,W,H);
+  // фон-градиент
+  const g = cx.createRadialGradient(W*.5, H*.32, 0, W*.5, H*.32, Math.max(W,H)*.75);
+  g.addColorStop(0, '#0d1126');
+  g.addColorStop(1, '#06070d');
+  cx.fillStyle = g; cx.fillRect(0,0,W,H);
+
+  // звёзды + связи к курсору
+  for(const s of stars){
+    s.tw += s.sp * 16;
+    const a = .35 + Math.sin(s.tw)*.3 + .35;
+    cx.beginPath();
+    cx.arc(s.x, s.y, s.r*devicePixelRatio, 0, 7);
+    cx.fillStyle = `hsla(${s.hue},90%,75%,${a})`;
+    cx.shadowColor = `hsla(${s.hue},90%,70%,.9)`;
+    cx.shadowBlur = 8*devicePixelRatio;
+    cx.fill();
+    cx.shadowBlur = 0;
+
+    const dx = s.x-mouse.x, dy = s.y-mouse.y, d = Math.hypot(dx,dy);
+    const R = 170*devicePixelRatio;
+    if(d < R){
+      cx.beginPath();
+      cx.moveTo(s.x, s.y); cx.lineTo(mouse.x, mouse.y);
+      cx.strokeStyle = `hsla(${s.hue},90%,70%,${(1-d/R)*.5})`;
+      cx.lineWidth = devicePixelRatio*.7;
+      cx.stroke();
+    }
+  }
+
+  // падающие звёзды
+  spawnShoot();
+  shoot = shoot.filter(s => s.life > 0);
+  for(const s of shoot){
+    s.x += s.vx; s.y += s.vy; s.life -= .015;
+    cx.beginPath();
+    cx.moveTo(s.x, s.y);
+    cx.lineTo(s.x - s.vx*8, s.y - s.vy*8);
+    const lg = cx.createLinearGradient(s.x, s.y, s.x - s.vx*8, s.y - s.vy*8);
+    lg.addColorStop(0, `rgba(255,217,125,${s.life})`);
+    lg.addColorStop(1, 'transparent');
+    cx.strokeStyle = lg; cx.lineWidth = 1.6*devicePixelRatio;
+    cx.stroke();
+  }
+
+  // искры от клика
+  sparks = sparks.filter(p => p.life > 0);
+  for(const p of sparks){
+    p.x += p.vx; p.y += p.vy; p.vy += .03*devicePixelRatio; p.life -= .02;
+    cx.beginPath();
+    cx.arc(p.x, p.y, devicePixelRatio*1.2, 0, 7);
+    cx.fillStyle = `hsla(${p.hue},95%,72%,${p.life})`;
+    cx.fill();
+  }
+
+  requestAnimationFrame(frame);
+}
+frame();
+
+// ─── генератор созвездий ─────────────────────────────────────
+const first = ['Хвост','Корона','Шёпот','Компас','Фонарь','Лестница','Колыбель','Архив','Маяк','Сад','Ключ','Зеркало'];
+const second = ['Бессонницы','Забытых Писем','Северного Кота','Последнего Трамвая','Тихих Библиотек','Невыпитого Чая','Старых Радиоволн','Потерянных Перчаток','Бумажных Кораблей','Чужих Снов','Ночных Поездов','Несказанных Слов'];
+const latin1 = ['CAUDA','CORONA','SUSURRUS','PYXIS','LANTERNA','SCALA','CUNAE','ARCHIVUM','PHAROS','HORTUS','CLAVIS','SPECULUM'];
+const latin2 = ['INSOMNIAE','EPISTULARUM','FELIS BOREALIS','TRAMINIS ULTIMI','BIBLIOTHECAE','THEAE','RADIOPHONICA','DIGITABULORUM','NAVICULARUM','SOMNIORUM','HAMAXOSTICHI','VERBORUM'];
+const stories = [
+  'Появляется над городами, где кто-то не спит третью ночь подряд. Астрономы спорят, существует ли оно, но бариста ночных кофеен видят его постоянно.',
+  'Видно только из окон поездов дальнего следования между 2 и 3 часами ночи. Проводники называют его «двенадцатым вагоном неба».',
+  'Загорается, когда где-то на земле находят письмо, которое забыли отправить тридцать лет назад. В ту же секунду — гаснет.',
+  'Это созвездие переезжает: каждую неделю оно появляется в новой части неба, оставляя за собой едва заметный след из звёздной пыли.',
+  'Лучше всего видно с крыш библиотек. Считается, что оно состоит из всех вопросов, которые читатели постеснялись задать вслух.',
+  'Моряки утверждают, что оно мурлычет. Записи этого звука существуют, но при воспроизведении слышен только шум прибоя.',
+  'Открыто ребёнком, который отказался идти спать. С тех пор видно только тем, кто честно дочитал сказку до конца.',
+  'Состоит из звёзд, упавших с других созвездий и решивших собраться вместе. Самое демократичное образование на небе.'
+];
+const $ = id => document.getElementById(id);
+document.getElementById('gen').addEventListener('click', () => {
+  const i = Math.floor(Math.random()*first.length);
+  const j = Math.floor(Math.random()*second.length);
+  $('const-name').textContent = `${first[i]} ${second[j]}`;
+  $('const-latin').textContent = `${latin1[i]} ${latin2[j]} · ${3+Math.floor(Math.random()*9)} ЗВЁЗД`;
+  $('const-story').textContent = stories[Math.floor(Math.random()*stories.length)];
+  $('m-bright').textContent = (Math.random()*5+1).toFixed(1)+'ᵐ';
+  $('m-dist').textContent = Math.floor(Math.random()*1900+90)+' св. лет';
+  $('m-until').textContent = `0${Math.floor(Math.random()*5)}:${String(Math.floor(Math.random()*60)).padStart(2,'0')}`;
+});
+</script>
+</body>
+</html>
